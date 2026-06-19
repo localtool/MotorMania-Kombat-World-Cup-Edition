@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MotorMania Kombat</title>
+    <style>
+        :root {
+            --bg-color: #0b0b0b;
+            --card-bg: #141414;
+            --accent-color: #ff3333; /* Racing Red */
+            --gold: #ffb703;
+            --text-main: #ffffff;
+            --text-muted: #777777;
+        }
+
+        body {
+            margin: 0;
+            padding: 15px;
+            background-color: var(--bg-color);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* FAKE LOADING SCREEN OVERLAY */
+        #loadingScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-color);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        .loader-logo-box {
+            text-align: center;
+            margin-bottom: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .fallback-logo-text {
+            font-size: 2.2rem;
+            letter-spacing: 5px;
+            text-transform: uppercase;
+            margin: 0 0 5px 0;
+            font-weight: 900;
+        }
+
+        .loader-logo-box p {
+            color: var(--accent-color);
+            font-size: 0.8rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin: 0;
+            font-weight: 600;
+        }
+
+        .loader-wrapper {
+            width: 60%;
+            max-width: 250px;
+            background-color: #1a1a1a;
+            height: 4px;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .loader-bar {
+            height: 100%;
+            width: 0%;
+            background-color: var(--accent-color);
+            box-shadow: 0 0 10px rgba(255, 51, 51, 0.5);
+            animation: fakeLoad 2.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        .loader-status {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 10px;
+            font-family: monospace;
+            letter-spacing: 1px;
+        }
+
+        @keyframes fakeLoad {
+            0% { width: 0%; }
+            20% { width: 15%; }
+            40% { width: 55%; }
+            75% { width: 88%; }
+            100% { width: 100%; }
+        }
+
+        /* MAIN APP STYLING */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            width: 100%;
+            max-width: 400px;
+            margin-bottom: 20px;
+        }
+
+        .stat-header {
+            background-color: var(--card-bg);
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid #222;
+        }
+
+        .stat-header span {
+            display: block;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .stat-header strong {
+            font-size: 1rem;
+            color: var(--gold);
+        }
+
+        .main-display {
+            text-align: center;
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .coin-balance {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin: 5px 0;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .character-box {
+            background: radial-gradient(circle, #222 0%, #111 70%);
+            border: 2px solid #333;
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            margin: 20px auto;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.05s ease;
+        }
+
+        .character-box:active {
+            transform: scale(0.95);
+        }
+
+        .character-avatar {
+            font-size: 4.5rem;
+        }
+
+        /* NAVIGATION TABS */
+        .tab-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            width: 100%;
+            max-width: 400px;
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            padding: 5px;
+            margin-bottom: 15px;
+            border: 1px solid #222;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            padding: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 8px;
+            font-size: 0.85rem;
+        }
+
+        .tab-btn.active {
+            background-color: #222;
+            color: var(--text-main);
+            border: 1px solid #333;
+        }
+
+        .view-section {
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .hidden { display: none !important; }
+
+        /* UPGRADE CARD SHOP MODULE */
+        .upgrade-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .upgrade-card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            padding: 15px;
+            border: 1px solid #222;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .card-title { font-weight: bold; font-size: 0.9rem; margin: 0; }
+        .card-profit { font-size: 0.75rem; color: #4caf50; margin: 2px 0; }
+        .card-level { font-size: 0.75rem; color: var(--text-muted); margin: 0; }
+        
+        .buy-btn {
+            background-color: var(--text-main);
+            color: #000;
+            border: none;
+            padding: 8px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 0.8rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .buy-btn:disabled {
+            background-color: #222;
+            color: #555;
+            cursor: not-allowed;
+        }
+
+        .promo-box {
+            background-color: var(--card-bg);
+            border: 1px dashed #444;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        /* CLICK ANIMATION POPUPS */
+        .floating-text {
+            position: absolute;
+            color: var(--text-main);
+            font-weight: bold;
+            font-size: 1.5rem;
+            pointer-events: none;
+            animation: floatUp 0.6s ease-out forwards;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-60px); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- OVERLAY: INITIAL LOADING SCREEN WITH LOGO PLACEHOLDER -->
+    <div id="loadingScreen">
+        <div class="loader-logo-box">
+            <!-- JavaScript dynamically sets image source if base64 text code is filled -->
+            <img id="motormaniaLogo" alt="" style="max-width: 160px; height: auto; margin-bottom: 15px; display: none;">
+            <h2 id="fallbackLogoText" class="fallback-logo-text">MOTORMANIA</h2>
+            <p>Kombat Engine</p>
+        </div>
+        <div class="loader-wrapper">
+            <div class="loader-bar"></div>
+        </div>
+        <div class="loader-status">Connecting to server...</div>
+    </div>
+
+    <!-- 1. Player Global Info Header Bar -->
+    <div class="stats-grid">
+        <div class="stat-header">
+            <span>Rank</span>
+            <strong id="rankLabel">Novice Rider</strong>
+        </div>
+        <div class="stat-header">
+            <span>Profit per hour</span>
+            <strong id="pphLabel">+0</strong>
+        </div>
+    </div>
+
+    <!-- 2. Core Game Token Metrics -->
+    <div class="main-display">
+        <div class="coin-balance">🪙 <span id="balanceLabel">0</span></div>
+        
+        <div id="tapZone" class="character-box">
+            <div id="avatarGraphic" class="character-avatar">🛵</div>
+        </div>
+    </div>
+
+    <!-- 3. Navigation Controls -->
+    <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchTab('tap')">Tapping</button>
+        <button class="tab-btn" onclick="switchTab('upgrade')">Upgrades</button>
+        <button class="tab-btn" onclick="switchTab('giveaway')">Giveaway</button>
+    </div>
+
+    <!-- 4. Screen Tab Sections -->
+    <!-- TAB A: CORE TAPPING DATA -->
+    <div id="viewTap" class="view-section">
+        <div class="stat-header" style="width:auto;">
+            <span>Tap Multiplier</span>
+            <strong id="multiplierLabel">Level 1 (+1 per tap)</strong>
+        </div>
+    </div>
+
+    <!-- TAB B: UPGRADES ENGINE PARAMETERS -->
+    <div id="viewUpgrade" class="view-section hidden">
+        <div class="upgrade-grid">
+            <div class="upgrade-card">
+                <div>
+                    <p class="card-title">Stock Sparkplug</p>
+                    <p class="card-profit">💰 +45/hr</p>
+                    <p id="lvlCard1" class="card-level">Lvl 0</p>
+                </div>
+                <button id="btnCard1" class="buy-btn" onclick="buyUpgrade('card1', 100, 45)">🪙 100</button>
+            </div>
+            <div class="upgrade-card">
+                <div>
+                    <p class="card-title">Pirelli Tires</p>
+                    <p class="card-profit">💰 +280/hr</p>
+                    <p id="lvlCard2" class="card-level">Lvl 0</p>
+                </div>
+                <button id="btnCard2" class="buy-btn" onclick="buyUpgrade('card2', 500, 280)">🪙 500</button>
+            </div>
+            <div class="upgrade-card">
+                <div>
+                    <p class="card-title">Performance Exhaust</p>
+                    <p class="card-profit">💰 +950/hr</p>
+                    <p id="lvlCard3" class="card-level">Lvl 0</p>
+                </div>
+                <button id="btnCard3" class="buy-btn" onclick="buyUpgrade('card3', 2000, 950)">🪙 2,000</button>
+            </div>
+            <div class="upgrade-card">
+                <div>
+                    <p class="card-title">Brembo Brakes</p>
+                    <p class="card-profit">⚡ +1 per Tap</p>
+                    <p id="lvlCard4" class="card-level">Lvl 1</p>
+                </div>
+                <button id="btnCard4" class="buy-btn" onclick="buyUpgrade('card4', 300, 0)">🪙 300</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB C: GATED GIVEAWAY ENTRY GATEWAY -->
+    <div id="viewGiveaway" class="view-section hidden">
+        <div class="promo-box">
+            <h3>World Cup Lucky Draw</h3>
+            <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:20px;">
+                Reach <strong>Pro Racer (Level 3)</strong> to generate your final entry ticket!
+            </p>
+            <button id="claimTicketBtn" class="buy-btn" style="width:100%; padding:15px; background-color:var(--accent-color); color:#fff;" disabled onclick="generateRaffleTicket()">
+                Lock Raffle Ticket
+            </button>
+            <div id="ticketDisplay" class="hidden" style="margin-top:20px; font-family:monospace; font-size:1.8rem; color:var(--gold); font-weight:bold; letter-spacing:3px;">
+                #MM-0000
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================
+        // 💎 DESIGN PLACEHOLDER FOR YOUR MOTORMANIA IMAGE LOGO 
+        // Convert your logo to Base64 and paste it inside the quotes below.
+        // =========================================================
+        const MOTORMANIA_LOGO_BASE64 = "https://i.postimg.cc/rwd8gg3h/Logo.png";
+
+
+        // Core Engine Values Storage Management
+        let coins = parseFloat(localStorage.getItem('mm_kombat_coins')) || 0;
+        let pph = parseInt(localStorage.getItem('mm_kombat_pph')) || 0;
+        let tapPower = parseInt(localStorage.getItem('mm_kombat_tappower')) || 1;
+        let currentLevel = parseInt(localStorage.getItem('mm_kombat_level')) || 1;
+        let cards = JSON.parse(localStorage.getItem('mm_kombat_cards')) || { card1:0, card2:0, card3:0, card4:1 };
+
+        const ranks = ["Novice Rider 🛵", "Street Racer 🏍️", "Pro Racer 🏎️💨", "Track Champion 🏆"];
+
+        window.addEventListener('DOMContentLoaded', () => {
+            // Check and set up logo image source asset if code is given
+            const logoImg = document.getElementById('motormaniaLogo');
+            const fallbackText = document.getElementById('fallbackLogoText');
+            
+            if (MOTORMANIA_LOGO_BASE64 !== "YOUR_BASE64_CODE_HERE" && MOTORMANIA_LOGO_BASE64.trim() !== "") {
+                logoImg.src = MOTORMANIA_LOGO_BASE64;
+                logoImg.style.display = 'block';
+                fallbackText.style.display = 'none';
+            }
+
+            updateUI();
+            setInterval(processPassiveIncome, 1000);
+
+            // Handle fake loading screen removal animation timing context
+            setTimeout(() => {
+                const loader = document.getElementById('loadingScreen');
+                loader.style.opacity = '0';
+                loader.style.transform = 'scale(1.05)';
+                setTimeout(() => loader.remove(), 500);
+            }, 2600); 
+        });
+
+        // Click Tapping Module Engine
+        document.getElementById('tapZone').addEventListener('click', (e) => {
+            coins += tapPower;
+            saveProgress();
+            updateUI();
+            spawnFloatingText(e, `+${tapPower}`);
+            checkLevelProgress();
+        });
+
+        // Passive Income Delta Ticks Calculation
+        function processPassiveIncome() {
+            if (pph > 0) {
+                coins += (pph / 3600);
+                saveProgress();
+                updateUI();
+                checkLevelProgress();
+            }
+        }
+
+        // Card Upgrade Purchase Pipeline
+        function buyUpgrade(cardId, baseCost, profitToAdd) {
+            let currentLvl = cards[cardId];
+            let actualCost = Math.floor(baseCost * Math.pow(1.5, currentLvl));
+
+            if (coins >= actualCost) {
+                coins -= actualCost;
+                cards[cardId]++;
+                
+                if (cardId === 'card4') {
+                    tapPower += 1;
+                } else {
+                    pph += profitToAdd;
+                }
+
+                saveProgress();
+                updateUI();
+            }
+        }
+
+        // Rank Check Valuation Threshold Mechanics
+        function checkLevelProgress() {
+            let oldLvl = currentLevel;
+            if (coins >= 50000 && currentLevel < 4) {
+                currentLevel = 4;
+            } else if (coins >= 15000 && currentLevel < 3) {
+                currentLevel = 3;
+            } else if (coins >= 2000 && currentLevel < 2) {
+                currentLevel = 2;
+            }
+
+            if (currentLevel !== oldLvl) {
+                saveProgress();
+                updateUI();
+            }
+        }
+
+        // Live Interface Elements Repaint Synchronizer
+        function updateUI() {
+            document.getElementById('balanceLabel').innerText = Math.floor(coins).toLocaleString();
+            document.getElementById('pphLabel').innerText = `+${pph}/hr`;
+            document.getElementById('rankLabel').innerText = ranks[currentLevel - 1];
+            document.getElementById('multiplierLabel').innerText = `Level ${cards.card4} (+${tapPower} per tap)`;
+
+            const avatars = ["🛵", "🏍️", "🏎️💨", "🏆"];
+            document.getElementById('avatarGraphic').innerText = avatars[currentLevel - 1];
+
+            updateCardUI('card1', 100, "lvlCard1", "btnCard1");
+            updateCardUI('card2', 500, "lvlCard2", "btnCard2");
+            updateCardUI('card3', 2000, "lvlCard3", "btnCard3");
+            updateCardUI('card4', 300, "lvlCard4", "btnCard4", true);
+
+            const giveawayBtn = document.getElementById('claimTicketBtn');
+            if (currentLevel >= 3) {
+                giveawayBtn.removeAttribute('disabled');
+            }
+            
+            let savedTicket = localStorage.getItem('mm_kombat_ticket');
+            if(savedTicket) {
+                giveawayBtn.classList.add('hidden');
+                const display = document.getElementById('ticketDisplay');
+                display.innerText = savedTicket;
+                display.classList.remove('hidden');
+            }
+        }
+
+        function updateCardUI(cardId, baseCost, lvlLabelId, btnId, isTapCard = false) {
+            let lvl = cards[cardId];
+            let cost = Math.floor(baseCost * Math.pow(1.5, lvl));
+            document.getElementById(lvlLabelId).innerText = `Lvl ${lvl}`;
+            
+            const btn = document.getElementById(btnId);
+            btn.innerText = `🪙 ${cost.toLocaleString()}`;
+            btn.disabled = coins < cost;
+        }
+
+        // Menu Tab Router Views toggles
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.view-section').forEach(v => v.classList.add('hidden'));
+
+            if (tabId === 'tap') {
+                document.getElementById('viewTap').classList.remove('hidden');
+            } else if (tabId === 'upgrade') {
+                document.getElementById('viewUpgrade').classList.remove('hidden');
+            } else if (tabId === 'giveaway') {
+                document.getElementById('viewGiveaway').classList.remove('hidden');
+            }
+            event.currentTarget.classList.add('active');
+        }
+
+        // Unique Static Raffle Token Generator Block
+        function generateRaffleTicket() {
+            let savedTicket = localStorage.getItem('mm_kombat_ticket');
+            if(!savedTicket) {
+                const num = Math.floor(1000 + Math.random() * 9000);
+                savedTicket = `#MM-${num}`;
+                localStorage.setItem('mm_kombat_ticket', savedTicket);
+            }
+            updateUI();
+        }
+
+        // Floating Tap Animations Generation Vector
+        function spawnFloatingText(e, text) {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            const numEl = document.createElement('div');
+            numEl.classList.add('floating-text');
+            numEl.innerText = text;
+            numEl.style.left = `${x}px`;
+            numEl.style.top = `${y}px`;
+
+            e.currentTarget.appendChild(numEl);
+            setTimeout(() => numEl.remove(), 600);
+        }
+
+        // Persist Variables to Memory Cache
+        function saveProgress() {
+            localStorage.setItem('mm_kombat_coins', coins);
+            localStorage.setItem('mm_kombat_pph', pph);
+            localStorage.setItem('mm_kombat_tappower', tapPower);
+            localStorage.setItem('mm_kombat_level', currentLevel);
+            localStorage.setItem('mm_kombat_cards', JSON.stringify(cards));
+        }
+    </script>
+</body>
+</html>
